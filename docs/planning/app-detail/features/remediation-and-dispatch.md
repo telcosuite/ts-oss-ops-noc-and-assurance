@@ -11,6 +11,9 @@
 # Remediation And Dispatch Feature Specification
 
 
+
+
+
 Reviewed: 2026-06-06
 
 Suite: OSS Operations And Assurance
@@ -175,36 +178,6 @@ Implementation updates required for this feature:
 - Add negative scenarios for stale data, duplicate events, policy denial, missing evidence, downstream outage, unauthorized access, bulk/replay risk, and manual override misuse.
 - Extend tests to include happy path, negative path, edge case, API contract, event replay, data reconciliation, security, accessibility, observability, runbook, and release-gate evidence for the review scope.
 
-## Build-Ready Refinement (2026-06-14)
-
-This refinement converts the feature review material for Remediation And Dispatch into delivery slices that can become epics, stories, API contracts, migrations, and test cases. Treat NOC And Assurance App as the owning application for this feature within Suite OSS Operations And Assurance and schema `noc_assurance`.
-
-| Workstream | Build-ready delivery guidance |
-| --- | --- |
-| UX and workflow | Build the Remediation And Dispatch workbench for authorized operational, product, compliance, and support personas. Include search or intake, guided validation, detail view, lifecycle timeline, decision panel, evidence drawer, exception queue, bulk or replay controls where relevant, saved filters, SLA/OLA aging, empty/error states, and role-aware masking. The UI must expose create, validate, approve, correct, close, and audit remediation and dispatch state and block closure when required evidence, approval, reconciliation, or downstream acknowledgement is missing. |
-| API and events | Implement command and query APIs around remediation-and-dispatch using TMF697, TMF701, TMF640, TMF724, TMF621. Command APIs for Remediation And Dispatch should cover create/initiate, validate, update, approve/reject, hold/release, retry, correct, cancel or compensate, and close where those states apply. Query APIs for Remediation And Dispatch should cover search, detail, timeline, related entities, dependency status, work queue, metrics, and audit/evidence retrieval. Domain events for Remediation And Dispatch should cover created, validated, blocked, approved, rejected, updated, exception raised, exception resolved, completed, corrected, and reconciliation failed where the lifecycle... Extension API is required for remediation recommendation, safety eligibility, evidence pack assembly, privileged command approval, vendor escalation status, and restoration-gate policy because TMF697/TMF701 do not... Every command, query, and event must carry tenant/brand/market where applicable, actor, source channel, reason code, idempotency key, correlation ID, external reference, lifecycle state, and version metadata. |
-| Data and controls | Persist remediation and dispatch record inside `noc_assurance` with typed lifecycle, owner, status reason, timestamps, policy decision, source freshness, confidence, old/new value, evidence, and reconciliation fields. NOC And Assurance App owns the app-local lifecycle and evidence records for Remediation And Dispatch; consumers must use APIs, events, projections, workflow tasks, or certified data products. Keep TMF payloads, extension characteristics, imported evidence, and low-stability metadata in JSONB while promoting operationally searched lifecycle fields to typed columns. |
-| Integration and handoff | Exchange not yet specified with Field Work owns work order execution; Remediation owns assurance priority, evidence pack, and restoration validation dependency., Workflow/Automation owns reusable process runtime; Remediation owns domain runbook eligibility and... only through APIs, events, workflow tasks, governed projections, adapters, evidence packages, or certified data products. Show source owner, freshness, confidence, dependency state, retry status, blocked consumer, and completion evidence so the app does not create shadow mastership or direct cross-schema coupling. |
-| Security, privacy, and compliance | Enforce RBAC/ABAC, tenant and residency boundaries, least privilege, separation of duties, masking, purpose limitation, retention, legal hold, export control, manual override expiry, immutable audit, and evidence chain of custody for Remediation And Dispatch. Sensitive customer, revenue, partner, security, network, credential, or regulatory evidence must be masked unless the persona has explicit operational purpose. |
-| Tests and operations | Create unit, API contract, event replay/idempotency, workflow, integration, migration, data reconciliation, security/privacy, accessibility/localization, performance, dashboard, alert, and runbook tests for Remediation And Dispatch. Cover happy path, assisted path, automated path, exception path, bulk/project path, stale or duplicate input, downstream outage, policy denial, manual override, and reconciliation mismatch. Use the existing review scope - alarm normalization, correlation, service and customer impact, incident/problem/ticket control, diagnostics, and remediation dispatch. - as mandatory backlog and test evidence. |
-
-Implementation notes:
-
-- Treat NOC And Assurance App as the lifecycle owner for remediation and dispatch record; referenced data such as not yet specified must remain references, snapshots, projections, evidence packages, or consumer acknowledgements unless the source file explicitly gives this app mastership.
-- Make TMF alignment visible in every story: use named TMF resources where they fit, document non-TMF extension APIs with OpenAPI, and keep extension payloads compatible with TMF-style identifiers, lifecycle state, related entities, pagination, errors, and event envelopes.
-- Build UI and API behavior around decision evidence, not only CRUD: surface the permitted next actions, policy decision, state reason, owner, SLA/OLA timer, blocked dependency, retry or compensation path, and closure proof.
-- Add development tasks for route/page/component work, command/query handlers, DTO validation, entity/repository/migration changes, outbox/event contracts, projection refresh, privacy/security checks, and operational dashboards.
-- Definition-of-done evidence must show downstream consumers can use published state through APIs, events, projections, workflow tasks, or certified data products without direct database reads or manual spreadsheet reconciliation.
-
-## Definition Of Done
-
-1. Product owner validates automation, rollback, field dispatch, vendor escalation, emergency change, and restoration-gated closure journeys.
-2. Architecture owner validates TMF697/TMF701/TMF640 usage, extension APIs, event contracts, and ownership boundaries with field, activation, change, workflow, and vendor systems.
-3. QA owner covers unsafe automation, duplicate dispatch, execution failure, vendor timeout, resource state change, restoration failure, and privileged audit scenarios.
-4. Operations owner validates remediation queues, dashboards, runbooks, escalation timers, and evidence capture.
-5. Data steward validates task taxonomy, execution reference lineage, evidence retention, and topology/resource references.
-6. Compliance owner validates privileged remediation controls, customer-data minimization, legal hold, and regulatory evidence.
-
 
 ## Build-Ready Refinement (2026-06-15)
 
@@ -251,8 +224,15 @@ Header added at the top of this file. The 8 build-ready sections below synthesis
 
 ## Acceptance & tests
 
-- AC1 (AC-NOT-CAPTURED): Not applicable — no stem-shaped ACs captured.
-- Proved by: documentation only.
+- AC1 (AC-e465b7fa): Given an incident requires field repair, when remediation creates dispatch, then the work order request includes affected resource, site, access notes, priority, evidence, restoration test, and incident reference.
+- AC2 (AC-e2cadf3e): Given automation is eligible, when a runbook is selected, then Remediation validates policy, approver, pre-checks, idempotency key, rollback plan, and affected entity scope before execution.
+- AC3 (AC-ef0aec66): Given activation rollback is required, when rollback is requested, then Remediation sends the request to Activation Configuration or fulfillment owner and stores execution state, result, and evidence.
+- AC4 (AC-02027682): Given emergency change is needed, when remediation creates change handoff, then the incident, risk, impact, approval route, rollback, and post-change validation are linked.
+- AC5 (AC-00a4c870): Given vendor escalation is selected, when the vendor case is opened, then evidence pack, SLA clock, external reference, owner, and update cadence are stored.
+- AC6 (AC-611b4b85): Given a remediation task fails, when failure is returned, then the task moves to exception queue with failure reason, retry policy, alternate action, and escalation owner.
+- AC7 (AC-a2a95f30): Given a task is complete, when closure is attempted, then the task requires restoration validation evidence and updates the incident/ticket/problem timeline.
+- AC8 (AC-6312f15b): Given privileged remediation was executed, when audit is reviewed, then actor, approver, command/runbook version, affected resources, output, and rollback result are visible.
+- Proved by: unit, contract, integration, E2E, accessibility, security, performance, event-replay, and migration tests, with the suite gap-review closure addendum scenarios as mandatory cases when present.
 - Source: [features/<this>.md §Acceptance Criteria | anchor: ac-list]
 
 ## Dependencies & release gate

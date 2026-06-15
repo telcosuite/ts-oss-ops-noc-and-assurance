@@ -11,6 +11,9 @@
 # Correlation And Impact Analysis Feature Specification
 
 
+
+
+
 Reviewed: 2026-06-06
 
 Suite: OSS Operations And Assurance
@@ -175,36 +178,6 @@ Implementation updates required for this feature:
 - Add negative scenarios for stale data, duplicate events, policy denial, missing evidence, downstream outage, unauthorized access, bulk/replay risk, and manual override misuse.
 - Extend tests to include happy path, negative path, edge case, API contract, event replay, data reconciliation, security, accessibility, observability, runbook, and release-gate evidence for the review scope.
 
-## Build-Ready Refinement (2026-06-14)
-
-This refinement converts the feature review material for Correlation And Impact Analysis into delivery slices that can become epics, stories, API contracts, migrations, and test cases. Treat NOC And Assurance App as the owning application for this feature within Suite OSS Operations And Assurance and schema `noc_assurance`.
-
-| Workstream | Build-ready delivery guidance |
-| --- | --- |
-| UX and workflow | Build the Correlation And Impact Analysis workbench for authorized operational, product, compliance, and support personas. Include search or intake, guided validation, detail view, lifecycle timeline, decision panel, evidence drawer, exception queue, bulk or replay controls where relevant, saved filters, SLA/OLA aging, empty/error states, and role-aware masking. The UI must expose create, validate, approve, correct, close, and audit correlation and impact analysis state and block closure when required evidence, approval, reconciliation, or downstream acknowledgement is missing. |
-| API and events | Implement command and query APIs around correlation-and-impact-analysis using TMF642, TMF638, TMF639, TMF724, TMF656, TMF621. Command APIs for Correlation And Impact Analysis should cover create/initiate, validate, update, approve/reject, hold/release, retry, correct, cancel or compensate, and close where those states apply. Query APIs for Correlation And Impact Analysis should cover search, detail, timeline, related entities, dependency status, work queue, metrics, and audit/evidence retrieval. Domain events for Correlation And Impact Analysis should cover created, validated, blocked, approved, rejected, updated, exception raised, exception resolved, completed, corrected, and reconciliation failed where the... Extension API is required for correlation groups, root-cause confidence, topology snapshot reference, group split/merge decisions, and customer-impact calculation evidence because TMF642 does not define... Every command, query, and event must carry tenant/brand/market where applicable, actor, source channel, reason code, idempotency key, correlation ID, external reference, lifecycle state, and version metadata. |
-| Data and controls | Persist correlation and impact analysis record inside `noc_assurance` with typed lifecycle, owner, status reason, timestamps, policy decision, source freshness, confidence, old/new value, evidence, and reconciliation fields. NOC And Assurance App owns the app-local lifecycle and evidence records for Correlation And Impact Analysis; consumers must use APIs, events, projections, workflow tasks, or certified data products. Keep TMF payloads, extension characteristics, imported evidence, and low-stability metadata in JSONB while promoting operationally searched lifecycle fields to typed columns. |
-| Integration and handoff | Exchange not yet specified with Inventory And Topology supplies topology traversal, service inventory, resource inventory, product inventory, and confidence metadata., NOC Incident Management consumes accepted impact groups for incident severity and war-room... only through APIs, events, workflow tasks, governed projections, adapters, evidence packages, or certified data products. Show source owner, freshness, confidence, dependency state, retry status, blocked consumer, and completion evidence so the app does not create shadow mastership or direct cross-schema coupling. |
-| Security, privacy, and compliance | Enforce RBAC/ABAC, tenant and residency boundaries, least privilege, separation of duties, masking, purpose limitation, retention, legal hold, export control, manual override expiry, immutable audit, and evidence chain of custody for Correlation And Impact Analysis. Sensitive customer, revenue, partner, security, network, credential, or regulatory evidence must be masked unless the persona has explicit operational purpose. |
-| Tests and operations | Create unit, API contract, event replay/idempotency, workflow, integration, migration, data reconciliation, security/privacy, accessibility/localization, performance, dashboard, alert, and runbook tests for Correlation And Impact Analysis. Cover happy path, assisted path, automated path, exception path, bulk/project path, stale or duplicate input, downstream outage, policy denial, manual override, and reconciliation mismatch. Use the existing review scope - alarm normalization, correlation, service and customer impact, incident/problem/ticket control, diagnostics, and remediation dispatch. - as mandatory backlog and test evidence. |
-
-Implementation notes:
-
-- Treat NOC And Assurance App as the lifecycle owner for correlation and impact analysis record; referenced data such as not yet specified must remain references, snapshots, projections, evidence packages, or consumer acknowledgements unless the source file explicitly gives this app mastership.
-- Make TMF alignment visible in every story: use named TMF resources where they fit, document non-TMF extension APIs with OpenAPI, and keep extension payloads compatible with TMF-style identifiers, lifecycle state, related entities, pagination, errors, and event envelopes.
-- Build UI and API behavior around decision evidence, not only CRUD: surface the permitted next actions, policy decision, state reason, owner, SLA/OLA timer, blocked dependency, retry or compensation path, and closure proof.
-- Add development tasks for route/page/component work, command/query handlers, DTO validation, entity/repository/migration changes, outbox/event contracts, projection refresh, privacy/security checks, and operational dashboards.
-- Definition-of-done evidence must show downstream consumers can use published state through APIs, events, projections, workflow tasks, or certified data products without direct database reads or manual spreadsheet reconciliation.
-
-## Definition Of Done
-
-1. Product owner validates alarm-to-impact and degradation-to-impact journeys for NOC, service owner, care, SLA, and field handoffs.
-2. Architecture owner validates extension APIs, TMF reference use, event contracts, topology read boundaries, and customer-data masking.
-3. QA owner covers alarm storm, false correlation, topology gaps, maintenance overlap, ticket surge, split/merge, and customer-impact recalculation.
-4. Operations owner validates dashboards, major-incident triggers, manual override, runbooks, and shift-handover timeline.
-5. Data steward validates topology confidence, deduplication logic, customer impact calculation lineage, and data quality queues.
-6. Compliance owner validates regulatory outage evidence, export controls, legal hold, and recalculation audit.
-
 
 ## Build-Ready Refinement (2026-06-15)
 
@@ -251,8 +224,15 @@ Header added at the top of this file. The 8 build-ready sections below synthesis
 
 ## Acceptance & tests
 
-- AC1 (AC-NOT-CAPTURED): Not applicable — no stem-shaped ACs captured.
-- Proved by: documentation only.
+- AC1 (AC-63f65321): Given related alarms share topology adjacency and time window, when correlation runs, then a correlation group is created with member alarms, probable root-cause candidate, confidence, and affected service/resource references.
+- AC2 (AC-796381a2): Given an alarm group overlaps an approved maintenance window, when correlation calculates impact, then the group is linked to the maintenance window and excluded from major-incident thresholds only for the approved scope.
+- AC3 (AC-d69dbcd7): Given topology traversal finds enterprise services with contracted SLA, when impact is calculated, then the impact package marks enterprise priority, service criticality, and SLA exposure for the incident commander and SLA manager.
+- AC4 (AC-343f41cf): Given ticket volume rises without a confirmed network alarm, when correlation evaluates care signals, then it can create a suspected service-impact group with lower confidence and service-assurance ownership.
+- AC5 (AC-23f0eee1): Given a NOC analyst merges two groups, when the merge is saved, then the merged group preserves both timelines, member evidence, prior group IDs, actor, reason, and downstream update events.
+- AC6 (AC-ab116e06): Given a root-cause candidate is rejected by a domain SME, when correlation is recalculated, then the next candidate is promoted or the group remains unresolved with decision evidence.
+- AC7 (AC-1281a49b): Given topology data is stale or incomplete, when customer impact is requested, then correlation marks customer counts as estimated and prevents regulatory export until evidence is confirmed.
+- AC8 (AC-bfa7c481): Given correlation generates an incident recommendation, when the incident is created, then incident severity, affected service list, and correlation ID are carried into the TMF724 incident record.
+- Proved by: unit, contract, integration, E2E, accessibility, security, performance, event-replay, and migration tests, with the suite gap-review closure addendum scenarios as mandatory cases when present.
 - Source: [features/<this>.md §Acceptance Criteria | anchor: ac-list]
 
 ## Dependencies & release gate

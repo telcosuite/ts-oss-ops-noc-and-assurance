@@ -11,6 +11,9 @@
 # Major Incident And War Room Feature Specification
 
 
+
+
+
 Reviewed: 2026-06-06
 
 Suite: OSS Operations And Assurance
@@ -174,36 +177,6 @@ Implementation updates required for this feature:
 - Add negative scenarios for stale data, duplicate events, policy denial, missing evidence, downstream outage, unauthorized access, bulk/replay risk, and manual override misuse.
 - Extend tests to include happy path, negative path, edge case, API contract, event replay, data reconciliation, security, accessibility, observability, runbook, and release-gate evidence for the review scope.
 
-## Build-Ready Refinement (2026-06-14)
-
-This refinement converts the feature review material for Major Incident And War Room into delivery slices that can become epics, stories, API contracts, migrations, and test cases. Treat NOC And Assurance App as the owning application for this feature within Suite OSS Operations And Assurance and schema `noc_assurance`.
-
-| Workstream | Build-ready delivery guidance |
-| --- | --- |
-| UX and workflow | Build the Major Incident And War Room workbench for authorized operational, product, compliance, and support personas. Include search or intake, guided validation, detail view, lifecycle timeline, decision panel, evidence drawer, exception queue, bulk or replay controls where relevant, saved filters, SLA/OLA aging, empty/error states, and role-aware masking. The UI must expose create, validate, approve, correct, close, and audit major incident and war room state and block closure when required evidence, approval, reconciliation, or downstream acknowledgement is missing. |
-| API and events | Implement command and query APIs around major-incident-and-war-room using TMF724, TMF642, TMF621, TMF681, TMF667. Command APIs for Major Incident And War Room should cover create/initiate, validate, update, approve/reject, hold/release, retry, correct, cancel or compensate, and close where those states apply. Query APIs for Major Incident And War Room should cover search, detail, timeline, related entities, dependency status, work queue, metrics, and audit/evidence retrieval. Domain events for Major Incident And War Room should cover created, validated, blocked, approved, rejected, updated, exception raised, exception resolved, completed, corrected, and reconciliation failed where the... Extension API is required for command session roles, bridge state, action log, communication cadence, decision register, handover, and post-incident action management because TMF724 does not define a war-room operating... Every command, query, and event must carry tenant/brand/market where applicable, actor, source channel, reason code, idempotency key, correlation ID, external reference, lifecycle state, and version metadata. |
-| Data and controls | Persist major incident and war room record inside `noc_assurance` with typed lifecycle, owner, status reason, timestamps, policy decision, source freshness, confidence, old/new value, evidence, and reconciliation fields. NOC And Assurance App owns the app-local lifecycle and evidence records for Major Incident And War Room; consumers must use APIs, events, projections, workflow tasks, or certified data products. Keep TMF payloads, extension characteristics, imported evidence, and low-stability metadata in JSONB while promoting operationally searched lifecycle fields to typed columns. |
-| Integration and handoff | Exchange not yet specified with Incident Management remains the operational incident master; War Room extends command controls and evidence for major incident operation., Correlation, alarm, diagnostics, remediation, field, change, vendor, SLA, communications... only through APIs, events, workflow tasks, governed projections, adapters, evidence packages, or certified data products. Show source owner, freshness, confidence, dependency state, retry status, blocked consumer, and completion evidence so the app does not create shadow mastership or direct cross-schema coupling. |
-| Security, privacy, and compliance | Enforce RBAC/ABAC, tenant and residency boundaries, least privilege, separation of duties, masking, purpose limitation, retention, legal hold, export control, manual override expiry, immutable audit, and evidence chain of custody for Major Incident And War Room. Sensitive customer, revenue, partner, security, network, credential, or regulatory evidence must be masked unless the persona has explicit operational purpose. |
-| Tests and operations | Create unit, API contract, event replay/idempotency, workflow, integration, migration, data reconciliation, security/privacy, accessibility/localization, performance, dashboard, alert, and runbook tests for Major Incident And War Room. Cover happy path, assisted path, automated path, exception path, bulk/project path, stale or duplicate input, downstream outage, policy denial, manual override, and reconciliation mismatch. Use the existing review scope - alarm normalization, correlation, service and customer impact, incident/problem/ticket control, diagnostics, and remediation dispatch. - as mandatory backlog and test evidence. |
-
-Implementation notes:
-
-- Treat NOC And Assurance App as the lifecycle owner for major incident and war room record; referenced data such as not yet specified must remain references, snapshots, projections, evidence packages, or consumer acknowledgements unless the source file explicitly gives this app mastership.
-- Make TMF alignment visible in every story: use named TMF resources where they fit, document non-TMF extension APIs with OpenAPI, and keep extension payloads compatible with TMF-style identifiers, lifecycle state, related entities, pagination, errors, and event envelopes.
-- Build UI and API behavior around decision evidence, not only CRUD: surface the permitted next actions, policy decision, state reason, owner, SLA/OLA timer, blocked dependency, retry or compensation path, and closure proof.
-- Add development tasks for route/page/component work, command/query handlers, DTO validation, entity/repository/migration changes, outbox/event contracts, projection refresh, privacy/security checks, and operational dashboards.
-- Definition-of-done evidence must show downstream consumers can use published state through APIs, events, projections, workflow tasks, or certified data products without direct database reads or manual spreadsheet reconciliation.
-
-## Definition Of Done
-
-1. Product owner validates major incident declaration, command, communication, handover, restoration, and post-incident review journeys.
-2. Architecture owner validates TMF724 alignment, war-room extension APIs, event contracts, and handoff boundaries with communications, compliance, SLA, field, and change apps.
-3. QA owner covers estimated impact, role gap, handover, communication cadence, emergency rollback, downgrade, closure gate, and legal hold scenarios.
-4. Operations owner validates command dashboards, runbooks, escalation timers, war-room export, and shift handover.
-5. Data steward validates impact snapshot lineage, action ownership, evidence retention class, and post-incident action references.
-6. Compliance owner validates reportability, legal hold, regulatory evidence, privileged decisions, and communication approval audit.
-
 
 ## Build-Ready Refinement (2026-06-15)
 
@@ -250,8 +223,15 @@ Header added at the top of this file. The 8 build-ready sections below synthesis
 
 ## Acceptance & tests
 
-- AC1 (AC-NOT-CAPTURED): Not applicable — no stem-shaped ACs captured.
-- Proved by: documentation only.
+- AC1 (AC-b71a0cd0): Given an incident crosses major threshold, when major incident is declared, then the war-room session is created with commander, roles, bridge reference, severity rationale, impact evidence, and communication cadence.
+- AC2 (AC-a5a21398): Given a role is missing for a required major-incident function, when declaration occurs, then the session opens with a role gap action and escalation owner.
+- AC3 (AC-e018aab0): Given customer impact changes during the incident, when correlation recalculates impact, then the war-room timeline records changed impact, confidence, affected customer/service counts, and communication action.
+- AC4 (AC-b4776fb3): Given a domain SME recommends rollback or emergency change, when the decision is approved, then the war room links action owner, approval, risk, execution reference, and rollback/restoration evidence.
+- AC5 (AC-12bbd2ff): Given a communications manager issues an update, when the update is approved, then the incident timeline stores channel, audience, text version, approver, send time, and delivery reference.
+- AC6 (AC-fd1b0cbe): Given shift handover occurs, when the commander transfers ownership, then open actions, decisions, evidence, next update time, and role assignments are acknowledged by incoming owner.
+- AC7 (AC-12a4a41d): Given restoration is claimed, when closure is requested, then war-room closure requires restoration validation, customer impact update, SLA/regulatory evidence status, and RCA owner.
+- AC8 (AC-652ce03f): Given post-incident review identifies follow-up actions, when the review closes, then problem, known-error, change, capacity, design, automation, or compliance tasks are created with owners and due dates.
+- Proved by: unit, contract, integration, E2E, accessibility, security, performance, event-replay, and migration tests, with the suite gap-review closure addendum scenarios as mandatory cases when present.
 - Source: [features/<this>.md §Acceptance Criteria | anchor: ac-list]
 
 ## Dependencies & release gate

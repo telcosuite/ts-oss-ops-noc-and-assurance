@@ -11,6 +11,9 @@
 # Restoration Validation Suppression And RCA Feature Specification
 
 
+
+
+
 Reviewed: 2026-06-06
 
 Suite: OSS Operations And Assurance
@@ -174,36 +177,6 @@ Implementation updates required for this feature:
 - Add negative scenarios for stale data, duplicate events, policy denial, missing evidence, downstream outage, unauthorized access, bulk/replay risk, and manual override misuse.
 - Extend tests to include happy path, negative path, edge case, API contract, event replay, data reconciliation, security, accessibility, observability, runbook, and release-gate evidence for the review scope.
 
-## Build-Ready Refinement (2026-06-14)
-
-This refinement converts the feature review material for Restoration Validation Suppression And RCA into delivery slices that can become epics, stories, API contracts, migrations, and test cases. Treat NOC And Assurance App as the owning application for this feature within Suite OSS Operations And Assurance and schema `noc_assurance`.
-
-| Workstream | Build-ready delivery guidance |
-| --- | --- |
-| UX and workflow | Build the Restoration Validation Suppression And RCA workbench for authorized operational, product, compliance, and support personas. Include search or intake, guided validation, detail view, lifecycle timeline, decision panel, evidence drawer, exception queue, bulk or replay controls where relevant, saved filters, SLA/OLA aging, empty/error states, and role-aware masking. The UI must expose create, validate, approve, correct, close, and audit restoration validation suppression and rca state and block closure when required evidence, approval, reconciliation, or downstream acknowledgement is missing. |
-| API and events | Implement command and query APIs around restoration-validation-suppression-and-rca using TMF642, TMF653, TMF656, TMF724, TMF681, TMF667. Command APIs for Restoration Validation Suppression And RCA should cover create/initiate, validate, update, approve/reject, hold/release, retry, correct, cancel or compensate, and close where those states apply. Query APIs for Restoration Validation Suppression And RCA should cover search, detail, timeline, related entities, dependency status, work queue, metrics, and audit/evidence retrieval. Domain events for Restoration Validation Suppression And RCA should cover created, validated, blocked, approved, rejected, updated, exception raised, exception resolved, completed, corrected, and reconciliation failed... Extension API is required for restoration validation packages, suppression policy workflow, RCA record, evidence checklist, and post-incident action tracking because no single TMF API defines these controls. Every command, query, and event must carry tenant/brand/market where applicable, actor, source channel, reason code, idempotency key, correlation ID, external reference, lifecycle state, and version metadata. |
-| Data and controls | Persist restoration validation suppression and rca record inside `noc_assurance` with typed lifecycle, owner, status reason, timestamps, policy decision, source freshness, confidence, old/new value, evidence, and reconciliation fields. NOC And Assurance App owns the app-local lifecycle and evidence records for Restoration Validation Suppression And RCA; consumers must use APIs, events, projections, workflow tasks, or certified data products. Keep TMF payloads, extension characteristics, imported evidence, and low-stability metadata in JSONB while promoting operationally searched lifecycle fields to typed columns. |
-| Integration and handoff | Exchange not yet specified with Incident, alarm, diagnostics, performance/SLA, field, change, maintenance, communications, and outage packages provide restoration and suppression evidence., Knowledge And Known Error receives RCA and known-error updates; Service... only through APIs, events, workflow tasks, governed projections, adapters, evidence packages, or certified data products. Show source owner, freshness, confidence, dependency state, retry status, blocked consumer, and completion evidence so the app does not create shadow mastership or direct cross-schema coupling. |
-| Security, privacy, and compliance | Enforce RBAC/ABAC, tenant and residency boundaries, least privilege, separation of duties, masking, purpose limitation, retention, legal hold, export control, manual override expiry, immutable audit, and evidence chain of custody for Restoration Validation Suppression And RCA. Sensitive customer, revenue, partner, security, network, credential, or regulatory evidence must be masked unless the persona has explicit operational purpose. |
-| Tests and operations | Create unit, API contract, event replay/idempotency, workflow, integration, migration, data reconciliation, security/privacy, accessibility/localization, performance, dashboard, alert, and runbook tests for Restoration Validation Suppression And RCA. Cover happy path, assisted path, automated path, exception path, bulk/project path, stale or duplicate input, downstream outage, policy denial, manual override, and reconciliation mismatch. Use the existing review scope - alarm normalization, correlation, service and customer impact, incident/problem/ticket control, diagnostics, and remediation dispatch. - as mandatory backlog and test evidence. |
-
-Implementation notes:
-
-- Treat NOC And Assurance App as the lifecycle owner for restoration validation suppression and rca record; referenced data such as not yet specified must remain references, snapshots, projections, evidence packages, or consumer acknowledgements unless the source file explicitly gives this app mastership.
-- Make TMF alignment visible in every story: use named TMF resources where they fit, document non-TMF extension APIs with OpenAPI, and keep extension payloads compatible with TMF-style identifiers, lifecycle state, related entities, pagination, errors, and event envelopes.
-- Build UI and API behavior around decision evidence, not only CRUD: surface the permitted next actions, policy decision, state reason, owner, SLA/OLA timer, blocked dependency, retry or compensation path, and closure proof.
-- Add development tasks for route/page/component work, command/query handlers, DTO validation, entity/repository/migration changes, outbox/event contracts, projection refresh, privacy/security checks, and operational dashboards.
-- Definition-of-done evidence must show downstream consumers can use published state through APIs, events, projections, workflow tasks, or certified data products without direct database reads or manual spreadsheet reconciliation.
-
-## Definition Of Done
-
-1. Product owner validates restoration-gated closure, maintenance suppression, RCA, known-error reuse, SLA/regulatory export, and post-incident action journeys.
-2. Architecture owner validates TMF642/TMF653/TMF656/TMF724 usage, extension APIs, event contracts, and handoff boundaries with change, performance/SLA, knowledge, and compliance.
-3. QA owner covers failed validation, suppression bypass, suppression expiry, RCA conflict, overdue action, legal hold, and export scenarios.
-4. Operations owner validates restoration dashboards, suppression alerts, RCA queues, runbooks, and shift-handover evidence.
-5. Data steward validates root-cause taxonomy, validation evidence lineage, suppression scope, and post-incident action references.
-6. Compliance owner validates audit, legal hold, regulatory outage evidence, SLA evidence, and privileged-action controls.
-
 
 ## Build-Ready Refinement (2026-06-15)
 
@@ -250,8 +223,15 @@ Header added at the top of this file. The 8 build-ready sections below synthesis
 
 ## Acceptance & tests
 
-- AC1 (AC-NOT-CAPTURED): Not applicable — no stem-shaped ACs captured.
-- Proved by: documentation only.
+- AC1 (AC-4da96024): Given an incident owner claims restoration, when validation rules run, then the package requires configured evidence such as alarm clear, diagnostic pass, performance recovery, field completion, customer impact reduction, or service-quality
+- AC2 (AC-22530424): Given required evidence is missing, when incident closure is attempted, then closure is blocked or requires commander exception with reason, approver, affected services, and follow-up action.
+- AC3 (AC-b3ffba0a): Given a maintenance suppression is approved, when the window starts, then matching alarms are marked suppressed with suppression ID, scope, approver, expected alarm classes, and expiry.
+- AC4 (AC-978eeda1): Given a suppressed alarm indicates impact outside approved scope, when the alarm is received, then suppression is bypassed and NOC triage receives the alarm with maintenance context.
+- AC5 (AC-1ce33cea): Given a suppression window ends, when matching alarms remain active, then the NOC receives unsuppression and restoration validation alerts.
+- AC6 (AC-4ddb2a03): Given RCA is completed, when the record is submitted, then root cause, contributing factors, evidence links, known-error status, prevention actions, owners, and due dates are captured.
+- AC7 (AC-bb6594fa): Given RCA identifies a known error, when the known error is linked, then care guidance, troubleshooting steps, workaround, and permanent fix references are updated through knowledge controls.
+- AC8 (AC-ef7bdae9): Given a regulatory or SLA export is requested, when the package is complete, then restoration time, customer impact, suppression state, RCA summary, communication evidence, and audit metadata are available.
+- Proved by: unit, contract, integration, E2E, accessibility, security, performance, event-replay, and migration tests, with the suite gap-review closure addendum scenarios as mandatory cases when present.
 - Source: [features/<this>.md §Acceptance Criteria | anchor: ac-list]
 
 ## Dependencies & release gate

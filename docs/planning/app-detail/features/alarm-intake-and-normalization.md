@@ -11,6 +11,9 @@
 # Alarm Intake And Normalization Feature Specification
 
 
+
+
+
 Reviewed: 2026-06-06
 
 Suite: OSS Operations And Assurance
@@ -176,36 +179,6 @@ Implementation updates required for this feature:
 - Add negative scenarios for stale data, duplicate events, policy denial, missing evidence, downstream outage, unauthorized access, bulk/replay risk, and manual override misuse.
 - Extend tests to include happy path, negative path, edge case, API contract, event replay, data reconciliation, security, accessibility, observability, runbook, and release-gate evidence for the review scope.
 
-## Build-Ready Refinement (2026-06-14)
-
-This refinement converts the feature review material for Alarm Intake And Normalization into delivery slices that can become epics, stories, API contracts, migrations, and test cases. Treat NOC And Assurance App as the owning application for this feature within Suite OSS Operations And Assurance and schema `noc_assurance`.
-
-| Workstream | Build-ready delivery guidance |
-| --- | --- |
-| UX and workflow | Build the Alarm Intake And Normalization workbench for authorized operational, product, compliance, and support personas. Include search or intake, guided validation, detail view, lifecycle timeline, decision panel, evidence drawer, exception queue, bulk or replay controls where relevant, saved filters, SLA/OLA aging, empty/error states, and role-aware masking. The UI must expose create, validate, approve, correct, close, and audit alarm intake and normalization state and block closure when required evidence, approval, reconciliation, or downstream acknowledgement is missing. |
-| API and events | Implement command and query APIs around alarm-intake-and-normalization using TMF642, TMF638, TMF639, TMF681. Command APIs for Alarm Intake And Normalization should cover create/initiate, validate, update, approve/reject, hold/release, retry, correct, cancel or compensate, and close where those states apply. Query APIs for Alarm Intake And Normalization should cover search, detail, timeline, related entities, dependency status, work queue, metrics, and audit/evidence retrieval. Domain events for Alarm Intake And Normalization should cover created, validated, blocked, approved, rejected, updated, exception raised, exception resolved, completed, corrected, and reconciliation failed where the... Extension API is required for adapter health, storm-control policy, raw payload evidence pointer, normalization rule test, DLQ replay, and source-confidence scoring because TMF642 does not define those NOC platform... Every command, query, and event must carry tenant/brand/market where applicable, actor, source channel, reason code, idempotency key, correlation ID, external reference, lifecycle state, and version metadata. |
-| Data and controls | Persist alarm intake and normalization record inside `noc_assurance` with typed lifecycle, owner, status reason, timestamps, policy decision, source freshness, confidence, old/new value, evidence, and reconciliation fields. NOC And Assurance App owns the app-local lifecycle and evidence records for Alarm Intake And Normalization; consumers must use APIs, events, projections, workflow tasks, or certified data products. Keep TMF payloads, extension characteristics, imported evidence, and low-stability metadata in JSONB while promoting operationally searched lifecycle fields to typed columns. |
-| Integration and handoff | Exchange not yet specified with Inventory And Topology provides resource, service, site, topology, and product inventory references through TMF638/TMF639 projections; Alarm Intake never masters those records., Change And Maintenance Operations provides approved... only through APIs, events, workflow tasks, governed projections, adapters, evidence packages, or certified data products. Show source owner, freshness, confidence, dependency state, retry status, blocked consumer, and completion evidence so the app does not create shadow mastership or direct cross-schema coupling. |
-| Security, privacy, and compliance | Enforce RBAC/ABAC, tenant and residency boundaries, least privilege, separation of duties, masking, purpose limitation, retention, legal hold, export control, manual override expiry, immutable audit, and evidence chain of custody for Alarm Intake And Normalization. Sensitive customer, revenue, partner, security, network, credential, or regulatory evidence must be masked unless the persona has explicit operational purpose. |
-| Tests and operations | Create unit, API contract, event replay/idempotency, workflow, integration, migration, data reconciliation, security/privacy, accessibility/localization, performance, dashboard, alert, and runbook tests for Alarm Intake And Normalization. Cover happy path, assisted path, automated path, exception path, bulk/project path, stale or duplicate input, downstream outage, policy denial, manual override, and reconciliation mismatch. Use the existing review scope - alarm normalization, correlation, service and customer impact, incident/problem/ticket control, diagnostics, and remediation dispatch. - as mandatory backlog and test evidence. |
-
-Implementation notes:
-
-- Treat NOC And Assurance App as the lifecycle owner for alarm intake and normalization record; referenced data such as not yet specified must remain references, snapshots, projections, evidence packages, or consumer acknowledgements unless the source file explicitly gives this app mastership.
-- Make TMF alignment visible in every story: use named TMF resources where they fit, document non-TMF extension APIs with OpenAPI, and keep extension payloads compatible with TMF-style identifiers, lifecycle state, related entities, pagination, errors, and event envelopes.
-- Build UI and API behavior around decision evidence, not only CRUD: surface the permitted next actions, policy decision, state reason, owner, SLA/OLA timer, blocked dependency, retry or compensation path, and closure proof.
-- Add development tasks for route/page/component work, command/query handlers, DTO validation, entity/repository/migration changes, outbox/event contracts, projection refresh, privacy/security checks, and operational dashboards.
-- Definition-of-done evidence must show downstream consumers can use published state through APIs, events, projections, workflow tasks, or certified data products without direct database reads or manual spreadsheet reconciliation.
-
-## Definition Of Done
-
-1. Product owner validates alarm lifecycle behavior for NOC, service desk, incident command, maintenance suppression, and automation consumers.
-2. Architecture owner validates TMF642 alignment, extension APIs, event contracts, ODA ownership boundaries, and private alarm-store access rules.
-3. QA owner covers duplicate, storm, suppression, unknown resource, stale event, replay, cross-tenant, and accessibility scenarios.
-4. Operations owner validates dashboards, runbooks, alert thresholds, adapter health checks, DLQ replay, and shift-handover evidence.
-5. Data steward validates alarm taxonomy, normalization rule governance, retention class, topology confidence, and data quality queues.
-6. Compliance owner validates outage evidence, legal hold, privileged-action audit, masking, and regulatory export controls.
-
 
 ## Build-Ready Refinement (2026-06-15)
 
@@ -252,8 +225,15 @@ Header added at the top of this file. The 8 build-ready sections below synthesis
 
 ## Acceptance & tests
 
-- AC1 (AC-NOT-CAPTURED): Not applicable — no stem-shaped ACs captured.
-- Proved by: documentation only.
+- AC1 (AC-3bdd383f): Given a trusted NMS sends a valid critical alarm, when Alarm Intake receives the payload, then the normalized TMF642 alarm is created with source ID, resource reference, probable cause, severity, event time, tenant, and correlation ID.
+- AC2 (AC-38eb07c1): Given duplicate alarms arrive from the same source and resource, when the deduplication window is active, then the NOC alarm queue shows one operational alarm with increment count, latest event time, and raw event evidence.
+- AC3 (AC-008f94cf): Given an alarm matches an approved maintenance suppression window, when the alarm is normalized, then the alarm is marked suppressed with maintenance window ID, suppression reason, and visibility for restoration validation.
+- AC4 (AC-a20f05e2): Given a source alarm references an unknown resource, when inventory lookup fails, then Alarm Intake accepts the alarm only as unverified, opens a data quality exception, and prevents automated remediation until a domain SME confirms the ref
+- AC5 (AC-d48d2deb): Given an alarm source sends out-of-order clear and raise events, when event ordering metadata is evaluated, then Alarm Intake preserves both events and keeps the alarm lifecycle in the highest-confidence current state.
+- AC6 (AC-ea855ff7): Given the event bus is unavailable, when alarm ingestion uses asynchronous retry, then Alarm Intake stores retry state, idempotency key, DLQ reason, and operator replay action.
+- AC7 (AC-deba06d3): Given a NOC analyst acknowledges or comments on an alarm, when the action is saved, then the alarm timeline records actor, role, timestamp, reason, before/after state, and downstream event publication.
+- AC8 (AC-1e2b5d91): Given an alarm storm exceeds configured volume thresholds, when storm control activates, then the NOC analyst sees storm summary, protected critical exceptions, intake lag, and suppressed event count without losing raw event evidence.
+- Proved by: unit, contract, integration, E2E, accessibility, security, performance, event-replay, and migration tests, with the suite gap-review closure addendum scenarios as mandatory cases when present.
 - Source: [features/<this>.md §Acceptance Criteria | anchor: ac-list]
 
 ## Dependencies & release gate

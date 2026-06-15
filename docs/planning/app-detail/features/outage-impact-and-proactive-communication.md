@@ -11,6 +11,9 @@
 # Outage Impact And Proactive Communication Feature Specification
 
 
+
+
+
 Reviewed: 2026-06-06
 
 Suite: OSS Operations And Assurance
@@ -176,36 +179,6 @@ Implementation updates required for this feature:
 - Add negative scenarios for stale data, duplicate events, policy denial, missing evidence, downstream outage, unauthorized access, bulk/replay risk, and manual override misuse.
 - Extend tests to include happy path, negative path, edge case, API contract, event replay, data reconciliation, security, accessibility, observability, runbook, and release-gate evidence for the review scope.
 
-## Build-Ready Refinement (2026-06-14)
-
-This refinement converts the feature review material for Outage Impact And Proactive Communication into delivery slices that can become epics, stories, API contracts, migrations, and test cases. Treat NOC And Assurance App as the owning application for this feature within Suite OSS Operations And Assurance and schema `noc_assurance`.
-
-| Workstream | Build-ready delivery guidance |
-| --- | --- |
-| UX and workflow | Build the Outage Impact And Proactive Communication workbench for authorized operational, product, compliance, and support personas. Include search or intake, guided validation, detail view, lifecycle timeline, decision panel, evidence drawer, exception queue, bulk or replay controls where relevant, saved filters, SLA/OLA aging, empty/error states, and role-aware masking. The UI must expose create, validate, approve, correct, close, and audit outage impact and proactive communication state and block closure when required evidence, approval, reconciliation, or downstream acknowledgement is missing. |
-| API and events | Implement command and query APIs around outage-impact-and-proactive-communication using TMF642, TMF638, TMF639, TMF681, TMF629, TMF621. Command APIs for Outage Impact And Proactive Communication should cover create/initiate, validate, update, approve/reject, hold/release, retry, correct, cancel or compensate, and close where those states apply. Query APIs for Outage Impact And Proactive Communication should cover search, detail, timeline, related entities, dependency status, work queue, metrics, and audit/evidence retrieval. Domain events for Outage Impact And Proactive Communication should cover created, validated, blocked, approved, rejected, updated, exception raised, exception resolved, completed, corrected, and reconciliation failed... Extension API is required for outage impact package lifecycle, customer-safe status projection, ETR confidence, regulatory threshold state, and bulk outage ticket linking because no single TMF API defines this assurance... Every command, query, and event must carry tenant/brand/market where applicable, actor, source channel, reason code, idempotency key, correlation ID, external reference, lifecycle state, and version metadata. |
-| Data and controls | Persist outage impact and proactive communication record inside `noc_assurance` with typed lifecycle, owner, status reason, timestamps, policy decision, source freshness, confidence, old/new value, evidence, and reconciliation fields. NOC And Assurance App owns the app-local lifecycle and evidence records for Outage Impact And Proactive Communication; consumers must use APIs, events, projections, workflow tasks, or certified data products. Keep TMF payloads, extension characteristics, imported evidence, and low-stability metadata in JSONB while promoting operationally searched lifecycle fields to typed columns. |
-| Integration and handoff | Exchange not yet specified with Inventory And Topology supplies service/resource/product/site relationships and confidence metadata., Customer And Party 360 supplies customer/account/contact/consent references and remains the customer data master... only through APIs, events, workflow tasks, governed projections, adapters, evidence packages, or certified data products. Show source owner, freshness, confidence, dependency state, retry status, blocked consumer, and completion evidence so the app does not create shadow mastership or direct cross-schema coupling. |
-| Security, privacy, and compliance | Enforce RBAC/ABAC, tenant and residency boundaries, least privilege, separation of duties, masking, purpose limitation, retention, legal hold, export control, manual override expiry, immutable audit, and evidence chain of custody for Outage Impact And Proactive Communication. Sensitive customer, revenue, partner, security, network, credential, or regulatory evidence must be masked unless the persona has explicit operational purpose. |
-| Tests and operations | Create unit, API contract, event replay/idempotency, workflow, integration, migration, data reconciliation, security/privacy, accessibility/localization, performance, dashboard, alert, and runbook tests for Outage Impact And Proactive Communication. Cover happy path, assisted path, automated path, exception path, bulk/project path, stale or duplicate input, downstream outage, policy denial, manual override, and reconciliation mismatch. Use the existing review scope - alarm normalization, correlation, service and customer impact, incident/problem/ticket control, diagnostics, and remediation dispatch. - as mandatory backlog and test evidence. |
-
-Implementation notes:
-
-- Treat NOC And Assurance App as the lifecycle owner for outage impact and proactive communication record; referenced data such as not yet specified must remain references, snapshots, projections, evidence packages, or consumer acknowledgements unless the source file explicitly gives this app mastership.
-- Make TMF alignment visible in every story: use named TMF resources where they fit, document non-TMF extension APIs with OpenAPI, and keep extension payloads compatible with TMF-style identifiers, lifecycle state, related entities, pagination, errors, and event envelopes.
-- Build UI and API behavior around decision evidence, not only CRUD: surface the permitted next actions, policy decision, state reason, owner, SLA/OLA timer, blocked dependency, retry or compensation path, and closure proof.
-- Add development tasks for route/page/component work, command/query handlers, DTO validation, entity/repository/migration changes, outbox/event contracts, projection refresh, privacy/security checks, and operational dashboards.
-- Definition-of-done evidence must show downstream consumers can use published state through APIs, events, projections, workflow tasks, or certified data products without direct database reads or manual spreadsheet reconciliation.
-
-## Definition Of Done
-
-1. Product owner validates residential outage, enterprise outage, planned maintenance overlap, partial restoration, and proactive communication journeys.
-2. Architecture owner validates TMF681/TMF642/TMF638/TMF639 usage, extension APIs, event contracts, and boundaries with Customer 360, self-care, SLA, and communications.
-3. QA owner covers estimated impact, consent filtering, VIP masking, ETR versioning, delivery failure, regulatory threshold, and partial restoration scenarios.
-4. Operations owner validates dashboards, communication runbooks, approval queues, stale-status alerts, and shift-handover evidence.
-5. Data steward validates impact calculation lineage, topology/customer reference confidence, communication versioning, and retention class.
-6. Compliance owner validates regulatory evidence, consent/purpose controls, legal hold, correction notices, and export controls.
-
 
 ## Build-Ready Refinement (2026-06-15)
 
@@ -252,8 +225,15 @@ Header added at the top of this file. The 8 build-ready sections below synthesis
 
 ## Acceptance & tests
 
-- AC1 (AC-NOT-CAPTURED): Not applicable — no stem-shaped ACs captured.
-- Proved by: documentation only.
+- AC1 (AC-6b05f5c7): Given a correlation group has confirmed affected services, when outage impact is calculated, then the package stores affected resources, services, products, customers, accounts, sites, geography, SLA exposure, and calculation confidence.
+- AC2 (AC-dbd5f245): Given customer impact is estimated, when communication is approved, then the status clearly indicates investigation state and prevents confirmed-count export to regulatory or billing/SLA consumers.
+- AC3 (AC-6f84eb5c): Given customer consent or communication preference restricts proactive notices, when publication is requested, then the package uses Customer 360 consent references and records skipped or alternate channels.
+- AC4 (AC-87386354): Given an enterprise service is affected, when enterprise impact is viewed, then account hierarchy, contracted service references, priority contacts, SLA exposure, and update cadence are available to authorized enterprise roles.
+- AC5 (AC-55630352): Given a planned maintenance notice exists, when outage impact overlaps the approved window, then the package links maintenance notice and suppresses duplicate unplanned notifications only within approved scope.
+- AC6 (AC-f9989c7a): Given an outage crosses regulatory thresholds, when compliance review runs, then reportability state, evidence, policy version, and due time are recorded.
+- AC7 (AC-3035247f): Given restoration is partial, when impact recalculates, then affected counts, geography, customer-safe status, ETR, and care guidance are updated without closing the incident prematurely.
+- AC8 (AC-ee6a4f12): Given communication delivery fails, when the platform reports failure, then the outage package stores delivery failure, retries or alternate route, and communication owner.
+- Proved by: unit, contract, integration, E2E, accessibility, security, performance, event-replay, and migration tests, with the suite gap-review closure addendum scenarios as mandatory cases when present.
 - Source: [features/<this>.md §Acceptance Criteria | anchor: ac-list]
 
 ## Dependencies & release gate

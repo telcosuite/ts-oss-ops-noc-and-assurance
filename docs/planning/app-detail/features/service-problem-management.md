@@ -11,6 +11,9 @@
 # Service Problem Management Feature Specification
 
 
+
+
+
 Reviewed: 2026-06-06
 
 Suite: OSS Operations And Assurance
@@ -175,36 +178,6 @@ Implementation updates required for this feature:
 - Add negative scenarios for stale data, duplicate events, policy denial, missing evidence, downstream outage, unauthorized access, bulk/replay risk, and manual override misuse.
 - Extend tests to include happy path, negative path, edge case, API contract, event replay, data reconciliation, security, accessibility, observability, runbook, and release-gate evidence for the review scope.
 
-## Build-Ready Refinement (2026-06-14)
-
-This refinement converts the feature review material for Service Problem Management into delivery slices that can become epics, stories, API contracts, migrations, and test cases. Treat NOC And Assurance App as the owning application for this feature within Suite OSS Operations And Assurance and schema `noc_assurance`.
-
-| Workstream | Build-ready delivery guidance |
-| --- | --- |
-| UX and workflow | Build the Service Problem Management workbench for authorized operational, product, compliance, and support personas. Include search or intake, guided validation, detail view, lifecycle timeline, decision panel, evidence drawer, exception queue, bulk or replay controls where relevant, saved filters, SLA/OLA aging, empty/error states, and role-aware masking. The UI must expose create, validate, approve, correct, close, and audit service problem management state and block closure when required evidence, approval, reconciliation, or downstream acknowledgement is missing. |
-| API and events | Implement command and query APIs around service-problem-management using TMF656, TMF724, TMF642, TMF621, TMF653, TMF681. Command APIs for Service Problem Management should cover create/initiate, validate, update, approve/reject, hold/release, retry, correct, cancel or compensate, and close where those states apply. Query APIs for Service Problem Management should cover search, detail, timeline, related entities, dependency status, work queue, metrics, and audit/evidence retrieval. Domain events for Service Problem Management should cover created, validated, blocked, approved, rejected, updated, exception raised, exception resolved, completed, corrected, and reconciliation failed where the... Extension API is required for recurrence detection, RCA action tracking, known-error match confidence, workaround publication control, and plan-to-build feedback because TMF656 does not define those assurance controls. Every command, query, and event must carry tenant/brand/market where applicable, actor, source channel, reason code, idempotency key, correlation ID, external reference, lifecycle state, and version metadata. |
-| Data and controls | Persist service problem management record inside `noc_assurance` with typed lifecycle, owner, status reason, timestamps, policy decision, source freshness, confidence, old/new value, evidence, and reconciliation fields. NOC And Assurance App owns the app-local lifecycle and evidence records for Service Problem Management; consumers must use APIs, events, projections, workflow tasks, or certified data products. Keep TMF payloads, extension characteristics, imported evidence, and low-stability metadata in JSONB while promoting operationally searched lifecycle fields to typed columns. |
-| Integration and handoff | Exchange not yet specified with Incident Management supplies resolved or recurring incidents and consumes problem status for reopen or RCA actions., Knowledge And Known Error supplies reusable known errors, troubleshooting steps, and approved workarounds... only through APIs, events, workflow tasks, governed projections, adapters, evidence packages, or certified data products. Show source owner, freshness, confidence, dependency state, retry status, blocked consumer, and completion evidence so the app does not create shadow mastership or direct cross-schema coupling. |
-| Security, privacy, and compliance | Enforce RBAC/ABAC, tenant and residency boundaries, least privilege, separation of duties, masking, purpose limitation, retention, legal hold, export control, manual override expiry, immutable audit, and evidence chain of custody for Service Problem Management. Sensitive customer, revenue, partner, security, network, credential, or regulatory evidence must be masked unless the persona has explicit operational purpose. |
-| Tests and operations | Create unit, API contract, event replay/idempotency, workflow, integration, migration, data reconciliation, security/privacy, accessibility/localization, performance, dashboard, alert, and runbook tests for Service Problem Management. Cover happy path, assisted path, automated path, exception path, bulk/project path, stale or duplicate input, downstream outage, policy denial, manual override, and reconciliation mismatch. Use the existing review scope - alarm normalization, correlation, service and customer impact, incident/problem/ticket control, diagnostics, and remediation dispatch. - as mandatory backlog and test evidence. |
-
-Implementation notes:
-
-- Treat NOC And Assurance App as the lifecycle owner for service problem management record; referenced data such as not yet specified must remain references, snapshots, projections, evidence packages, or consumer acknowledgements unless the source file explicitly gives this app mastership.
-- Make TMF alignment visible in every story: use named TMF resources where they fit, document non-TMF extension APIs with OpenAPI, and keep extension payloads compatible with TMF-style identifiers, lifecycle state, related entities, pagination, errors, and event envelopes.
-- Build UI and API behavior around decision evidence, not only CRUD: surface the permitted next actions, policy decision, state reason, owner, SLA/OLA timer, blocked dependency, retry or compensation path, and closure proof.
-- Add development tasks for route/page/component work, command/query handlers, DTO validation, entity/repository/migration changes, outbox/event contracts, projection refresh, privacy/security checks, and operational dashboards.
-- Definition-of-done evidence must show downstream consumers can use published state through APIs, events, projections, workflow tasks, or certified data products without direct database reads or manual spreadsheet reconciliation.
-
-## Definition Of Done
-
-1. Product owner validates recurring incident, known-error, workaround, RCA, capacity feedback, and care-guidance journeys.
-2. Architecture owner validates TMF656 alignment, extension APIs, event contracts, and handoff boundaries with incident, change, knowledge, SLA, and planning apps.
-3. QA owner covers duplicate problem, false recurrence, known-error rejection, workaround expiry, SLA impact, data-quality handoff, and legal hold.
-4. Operations owner validates dashboards, recurrence thresholds, runbooks, queues, and problem review cadence.
-5. Data steward validates symptom taxonomy, relationship lineage, affected service/customer evidence, and data correction workflow.
-6. Compliance owner validates RCA retention, customer-safe guidance, vendor evidence handling, and audit export.
-
 
 ## Build-Ready Refinement (2026-06-15)
 
@@ -251,8 +224,15 @@ Header added at the top of this file. The 8 build-ready sections below synthesis
 
 ## Acceptance & tests
 
-- AC1 (AC-NOT-CAPTURED): Not applicable — no stem-shaped ACs captured.
-- Proved by: documentation only.
+- AC1 (AC-4bfb6299): Given repeated incidents share service, resource, symptom, and time-window evidence, when the recurrence threshold is met, then a TMF656 service problem is recommended with linked incidents and confidence rationale.
+- AC2 (AC-e6f53868): Given a known error matches problem symptoms, when the domain SME accepts the match, then the problem links the known error, approved workaround, evidence, and customer-safe care note.
+- AC3 (AC-48633893): Given a problem requires permanent fix through change, when a change request is created, then the problem stores change reference, expected fix window, risk, rollback dependency, and post-change validation plan.
+- AC4 (AC-65668aba): Given a problem impacts SLA-bearing services, when impact is confirmed, then SLA manager receives problem timeline, affected service list, and evidence references for SLA evaluation.
+- AC5 (AC-acbd2a42): Given a workaround is published to care, when problem status changes, then the care guidance is versioned and expired or updated through approved communication routes.
+- AC6 (AC-72afbbb4): Given topology or inventory data is wrong, when investigation identifies the issue, then the problem creates a data quality handoff and marks affected impact calculations as degraded.
+- AC7 (AC-cc8915aa): Given a problem is closed, when related incidents or tickets remain open, then closure is blocked or requires explicit exception approval with customer and operations evidence.
+- AC8 (AC-79a14ae2): Given a problem is reclassified as no fault found, when closure occurs, then diagnostics, correlation evidence, customer impact rationale, and approver are retained.
+- Proved by: unit, contract, integration, E2E, accessibility, security, performance, event-replay, and migration tests, with the suite gap-review closure addendum scenarios as mandatory cases when present.
 - Source: [features/<this>.md §Acceptance Criteria | anchor: ac-list]
 
 ## Dependencies & release gate

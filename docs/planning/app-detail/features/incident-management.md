@@ -11,6 +11,9 @@
 # Incident Management Feature Specification
 
 
+
+
+
 Reviewed: 2026-06-06
 
 Suite: OSS Operations And Assurance
@@ -175,36 +178,6 @@ Implementation updates required for this feature:
 - Add negative scenarios for stale data, duplicate events, policy denial, missing evidence, downstream outage, unauthorized access, bulk/replay risk, and manual override misuse.
 - Extend tests to include happy path, negative path, edge case, API contract, event replay, data reconciliation, security, accessibility, observability, runbook, and release-gate evidence for the review scope.
 
-## Build-Ready Refinement (2026-06-14)
-
-This refinement converts the feature review material for Incident Management into delivery slices that can become epics, stories, API contracts, migrations, and test cases. Treat NOC And Assurance App as the owning application for this feature within Suite OSS Operations And Assurance and schema `noc_assurance`.
-
-| Workstream | Build-ready delivery guidance |
-| --- | --- |
-| UX and workflow | Build the Incident Management workbench for authorized operational, product, compliance, and support personas. Include search or intake, guided validation, detail view, lifecycle timeline, decision panel, evidence drawer, exception queue, bulk or replay controls where relevant, saved filters, SLA/OLA aging, empty/error states, and role-aware masking. The UI must expose create, validate, approve, correct, close, and audit incident management state and block closure when required evidence, approval, reconciliation, or downstream acknowledgement is missing. |
-| API and events | Implement command and query APIs around incident-management using TMF724, TMF642, TMF656, TMF621, TMF681, TMF667. Command APIs for Incident Management should cover create/initiate, validate, update, approve/reject, hold/release, retry, correct, cancel or compensate, and close where those states apply. Query APIs for Incident Management should cover search, detail, timeline, related entities, dependency status, work queue, metrics, and audit/evidence retrieval. Domain events for Incident Management should cover created, validated, blocked, approved, rejected, updated, exception raised, exception resolved, completed, corrected, and reconciliation failed where the lifecycle uses... Extension API is required for war-room bridge state, regulatory evidence package, severity policy simulation, incident timeline export, and customer-safe status projection because TMF724 does not define those operator... Every command, query, and event must carry tenant/brand/market where applicable, actor, source channel, reason code, idempotency key, correlation ID, external reference, lifecycle state, and version metadata. |
-| Data and controls | Persist incident management record inside `noc_assurance` with typed lifecycle, owner, status reason, timestamps, policy decision, source freshness, confidence, old/new value, evidence, and reconciliation fields. NOC And Assurance App owns the app-local lifecycle and evidence records for Incident Management; consumers must use APIs, events, projections, workflow tasks, or certified data products. Keep TMF payloads, extension characteristics, imported evidence, and low-stability metadata in JSONB while promoting operationally searched lifecycle fields to typed columns. |
-| Integration and handoff | Exchange not yet specified with Correlation And Impact Analysis supplies impact group and root-cause candidates; Incident Management owns the incident lifecycle decision., Service Problem Management receives recurring or unresolved incident patterns for problem... only through APIs, events, workflow tasks, governed projections, adapters, evidence packages, or certified data products. Show source owner, freshness, confidence, dependency state, retry status, blocked consumer, and completion evidence so the app does not create shadow mastership or direct cross-schema coupling. |
-| Security, privacy, and compliance | Enforce RBAC/ABAC, tenant and residency boundaries, least privilege, separation of duties, masking, purpose limitation, retention, legal hold, export control, manual override expiry, immutable audit, and evidence chain of custody for Incident Management. Sensitive customer, revenue, partner, security, network, credential, or regulatory evidence must be masked unless the persona has explicit operational purpose. |
-| Tests and operations | Create unit, API contract, event replay/idempotency, workflow, integration, migration, data reconciliation, security/privacy, accessibility/localization, performance, dashboard, alert, and runbook tests for Incident Management. Cover happy path, assisted path, automated path, exception path, bulk/project path, stale or duplicate input, downstream outage, policy denial, manual override, and reconciliation mismatch. Use the existing review scope - alarm normalization, correlation, service and customer impact, incident/problem/ticket control, diagnostics, and remediation dispatch. - as mandatory backlog and test evidence. |
-
-Implementation notes:
-
-- Treat NOC And Assurance App as the lifecycle owner for incident management record; referenced data such as not yet specified must remain references, snapshots, projections, evidence packages, or consumer acknowledgements unless the source file explicitly gives this app mastership.
-- Make TMF alignment visible in every story: use named TMF resources where they fit, document non-TMF extension APIs with OpenAPI, and keep extension payloads compatible with TMF-style identifiers, lifecycle state, related entities, pagination, errors, and event envelopes.
-- Build UI and API behavior around decision evidence, not only CRUD: surface the permitted next actions, policy decision, state reason, owner, SLA/OLA timer, blocked dependency, retry or compensation path, and closure proof.
-- Add development tasks for route/page/component work, command/query handlers, DTO validation, entity/repository/migration changes, outbox/event contracts, projection refresh, privacy/security checks, and operational dashboards.
-- Definition-of-done evidence must show downstream consumers can use published state through APIs, events, projections, workflow tasks, or certified data products without direct database reads or manual spreadsheet reconciliation.
-
-## Definition Of Done
-
-1. Product owner validates incident journeys for alarm-triggered, ticket-triggered, activation-triggered, change-triggered, and partner-triggered conditions.
-2. Architecture owner validates TMF724 alignment, incident event contracts, extension APIs, and data ownership boundaries with care, field, change, SLA, and security apps.
-3. QA owner covers duplicate, provisional, major incident, escalation breach, restoration validation, reopen, legal hold, and cross-tenant scenarios.
-4. Operations owner validates dashboards, bridge controls, shift handover, notification routing, and runbooks.
-5. Data steward validates affected entity references, customer impact lineage, timer calculations, and evidence retention classes.
-6. Compliance owner validates regulatory outage evidence, customer-safe export, privileged action audit, and legal hold behavior.
-
 
 ## Build-Ready Refinement (2026-06-15)
 
@@ -251,8 +224,15 @@ Header added at the top of this file. The 8 build-ready sections below synthesis
 
 ## Acceptance & tests
 
-- AC1 (AC-NOT-CAPTURED): Not applicable — no stem-shaped ACs captured.
-- Proved by: documentation only.
+- AC1 (AC-3520d8f2): Given a critical correlation group is accepted, when incident creation is requested, then a TMF724 incident is created with severity, priority, affected entity references, owner, timers, and correlation evidence.
+- AC2 (AC-2b8f6b82): Given an incident candidate duplicates an open incident for the same impact group, when the NOC analyst reviews it, then the app recommends link/merge and preserves both source references.
+- AC3 (AC-066eab9b): Given severity policy changes because enterprise customers or emergency services are affected, when impact recalculates, then the incident commander sees the severity change recommendation and must accept or reject it with reason.
+- AC4 (AC-78ffe761): Given an incident breaches response or restoration OLA, when timers expire, then escalation tasks and notifications are created for the incident owner and service owner.
+- AC5 (AC-9b6a7b05): Given care agents link trouble tickets to the incident, when the incident status changes, then customer-safe status and care guidance are published through approved communication channels.
+- AC6 (AC-da2f4f4b): Given restoration is claimed by a domain SME, when closure is attempted, then Incident Management requires configured validation evidence such as alarm clear, service test pass, field evidence, or performance recovery.
+- AC7 (AC-6540b5f8): Given an incident requires emergency remediation, when automation or change is invoked, then incident timeline records the runbook/change reference, approver, execution state, and rollback evidence.
+- AC8 (AC-6d388c18): Given a regulatory outage threshold is met, when incident evidence is exported, then the package includes confirmed impact, event times, communication evidence, decisions, and audit metadata.
+- Proved by: unit, contract, integration, E2E, accessibility, security, performance, event-replay, and migration tests, with the suite gap-review closure addendum scenarios as mandatory cases when present.
 - Source: [features/<this>.md §Acceptance Criteria | anchor: ac-list]
 
 ## Dependencies & release gate

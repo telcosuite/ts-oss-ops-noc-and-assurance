@@ -11,6 +11,9 @@
 # Service Test And Diagnostics Feature Specification
 
 
+
+
+
 Reviewed: 2026-06-06
 
 Suite: OSS Operations And Assurance
@@ -174,36 +177,6 @@ Implementation updates required for this feature:
 - Add negative scenarios for stale data, duplicate events, policy denial, missing evidence, downstream outage, unauthorized access, bulk/replay risk, and manual override misuse.
 - Extend tests to include happy path, negative path, edge case, API contract, event replay, data reconciliation, security, accessibility, observability, runbook, and release-gate evidence for the review scope.
 
-## Build-Ready Refinement (2026-06-14)
-
-This refinement converts the feature review material for Service Test And Diagnostics into delivery slices that can become epics, stories, API contracts, migrations, and test cases. Treat NOC And Assurance App as the owning application for this feature within Suite OSS Operations And Assurance and schema `noc_assurance`.
-
-| Workstream | Build-ready delivery guidance |
-| --- | --- |
-| UX and workflow | Build the Service Test And Diagnostics workbench for authorized operational, product, compliance, and support personas. Include search or intake, guided validation, detail view, lifecycle timeline, decision panel, evidence drawer, exception queue, bulk or replay controls where relevant, saved filters, SLA/OLA aging, empty/error states, and role-aware masking. The UI must expose create, validate, approve, correct, close, and audit service test and diagnostics state and block closure when required evidence, approval, reconciliation, or downstream acknowledgement is missing. |
-| API and events | Implement command and query APIs around service-test-and-diagnostics using TMF653, TMF638, TMF639, TMF621, TMF641, TMF640. Command APIs for Service Test And Diagnostics should cover create/initiate, validate, update, approve/reject, hold/release, retry, correct, cancel or compensate, and close where those states apply. Query APIs for Service Test And Diagnostics should cover search, detail, timeline, related entities, dependency status, work queue, metrics, and audit/evidence retrieval. Domain events for Service Test And Diagnostics should cover created, validated, blocked, approved, rejected, updated, exception raised, exception resolved, completed, corrected, and reconciliation failed where the... Extension API is required for diagnostic catalog safety policy, raw measurement evidence pointer, multi-engine orchestration, customer-safe result projection, and test-engine health because TMF653 does not define these... Every command, query, and event must carry tenant/brand/market where applicable, actor, source channel, reason code, idempotency key, correlation ID, external reference, lifecycle state, and version metadata. |
-| Data and controls | Persist service test and diagnostics record inside `noc_assurance` with typed lifecycle, owner, status reason, timestamps, policy decision, source freshness, confidence, old/new value, evidence, and reconciliation fields. NOC And Assurance App owns the app-local lifecycle and evidence records for Service Test And Diagnostics; consumers must use APIs, events, projections, workflow tasks, or certified data products. Keep TMF payloads, extension characteristics, imported evidence, and low-stability metadata in JSONB while promoting operationally searched lifecycle fields to typed columns. |
-| Integration and handoff | Exchange not yet specified with Activation and fulfillment provide service order and activation evidence for pre/post-activation testing while Diagnostics owns diagnostic request/result records., Inventory And Topology provides service/resource targets and... only through APIs, events, workflow tasks, governed projections, adapters, evidence packages, or certified data products. Show source owner, freshness, confidence, dependency state, retry status, blocked consumer, and completion evidence so the app does not create shadow mastership or direct cross-schema coupling. |
-| Security, privacy, and compliance | Enforce RBAC/ABAC, tenant and residency boundaries, least privilege, separation of duties, masking, purpose limitation, retention, legal hold, export control, manual override expiry, immutable audit, and evidence chain of custody for Service Test And Diagnostics. Sensitive customer, revenue, partner, security, network, credential, or regulatory evidence must be masked unless the persona has explicit operational purpose. |
-| Tests and operations | Create unit, API contract, event replay/idempotency, workflow, integration, migration, data reconciliation, security/privacy, accessibility/localization, performance, dashboard, alert, and runbook tests for Service Test And Diagnostics. Cover happy path, assisted path, automated path, exception path, bulk/project path, stale or duplicate input, downstream outage, policy denial, manual override, and reconciliation mismatch. Use the existing review scope - alarm normalization, correlation, service and customer impact, incident/problem/ticket control, diagnostics, and remediation dispatch. - as mandatory backlog and test evidence. |
-
-Implementation notes:
-
-- Treat NOC And Assurance App as the lifecycle owner for service test and diagnostics record; referenced data such as not yet specified must remain references, snapshots, projections, evidence packages, or consumer acknowledgements unless the source file explicitly gives this app mastership.
-- Make TMF alignment visible in every story: use named TMF resources where they fit, document non-TMF extension APIs with OpenAPI, and keep extension payloads compatible with TMF-style identifiers, lifecycle state, related entities, pagination, errors, and event envelopes.
-- Build UI and API behavior around decision evidence, not only CRUD: surface the permitted next actions, policy decision, state reason, owner, SLA/OLA timer, blocked dependency, retry or compensation path, and closure proof.
-- Add development tasks for route/page/component work, command/query handlers, DTO validation, entity/repository/migration changes, outbox/event contracts, projection refresh, privacy/security checks, and operational dashboards.
-- Definition-of-done evidence must show downstream consumers can use published state through APIs, events, projections, workflow tasks, or certified data products without direct database reads or manual spreadsheet reconciliation.
-
-## Definition Of Done
-
-1. Product owner validates incident, ticket, activation, change, self-care, SLA, and restoration diagnostic journeys.
-2. Architecture owner validates TMF653 alignment, extension APIs, test-engine adapters, event contracts, and app boundary with activation and inventory.
-3. QA owner covers unsafe tests, timeouts, partial results, stale inventory, self-care masking, SLA export, and restoration validation.
-4. Operations owner validates diagnostic queues, dashboards, test-engine runbooks, retry policy, and shift-handover evidence.
-5. Data steward validates diagnostic catalog taxonomy, measurement lineage, result confidence, and retention class.
-6. Compliance owner validates privileged test audit, privacy controls, legal hold, and regulatory/SLA evidence integrity.
-
 
 ## Build-Ready Refinement (2026-06-15)
 
@@ -250,8 +223,15 @@ Header added at the top of this file. The 8 build-ready sections below synthesis
 
 ## Acceptance & tests
 
-- AC1 (AC-NOT-CAPTURED): Not applicable — no stem-shaped ACs captured.
-- Proved by: documentation only.
+- AC1 (AC-4214043f): Given a NOC analyst requests a service test from an incident, when service and resource references are valid, then a TMF653 diagnostic request is created with purpose, test type, parameters, priority, owner, and incident reference.
+- AC2 (AC-63a3c531): Given a diagnostic engine returns measurements, when the result is received, then Diagnostics stores normalized status, metrics, thresholds, evidence link, source reference, and recommended next action.
+- AC3 (AC-660da108): Given a test type is unsafe during an active maintenance window or emergency change, when the request is submitted, then Diagnostics blocks or requires approved override with risk evidence.
+- AC4 (AC-68d8daa2): Given a self-care diagnostic fails, when a trouble ticket is created, then the ticket includes the permitted diagnostic result and excludes restricted topology or raw probe data.
+- AC5 (AC-05fd401d): Given a test engine times out, when retry policy allows retry, then Diagnostics records retry count, timeout reason, operator visibility, and eventual pass/fail/inconclusive state.
+- AC6 (AC-4c8dffc5): Given restoration validation requires multiple tests, when all required tests pass, then the incident or change receives restoration evidence with test result IDs and timestamps.
+- AC7 (AC-12469af4): Given service inventory is stale, when a diagnostic cannot map target resources, then Diagnostics opens a data quality task and prevents automated remediation based solely on the inconclusive result.
+- AC8 (AC-d8bb6b6e): Given SLA validation uses diagnostic evidence, when test results are exported, then SLA manager receives measurement, timestamp, service reference, threshold, and evidence retention class.
+- Proved by: unit, contract, integration, E2E, accessibility, security, performance, event-replay, and migration tests, with the suite gap-review closure addendum scenarios as mandatory cases when present.
 - Source: [features/<this>.md §Acceptance Criteria | anchor: ac-list]
 
 ## Dependencies & release gate
